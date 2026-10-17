@@ -84,140 +84,140 @@ The interesting part for reviewers is not only the product — it is the product
 
 ---
 
-# Pool App (Stream Line) — developer notes
+# Developer notes
 
-מדריך התקנה מלא: [`SETUP.md`](SETUP.md)
+Full setup guide: [`SETUP.md`](SETUP.md)
 
-## פקודות איכות קוד
+## Quality commands
 
 ```bash
-npm run lint          # ESLint על src + supabase/functions
-npm run lint:fix      # תיקון אוטומטי
-npm run typecheck     # בדיקת טיפוסים (checkJs) על src/lib
-npm test              # Vitest — בדיקות unit
-npm run test:watch    # Vitest במצב watch
+npm run lint          # ESLint on src + supabase/functions
+npm run lint:fix      # Auto-fix
+npm run typecheck     # Type check (checkJs) on src/lib
+npm test              # Vitest — unit tests
+npm run test:watch    # Vitest watch mode
 npm run test:e2e      # Playwright — E2E (desktop + mobile)
-npm run build         # בניית production
-npm run seed:demo     # משתמשי דמו ב-Supabase
-npm run seed:e2e      # fixtures קבועים לבדיקות E2E (אחרי seed:demo)
-npm run db:advisors   # Supabase advisors מקומי (אחרי supabase start)
-npm run db:advisors:security  # advisors — רק אבטחה
-npm run db:advisors:remote    # advisors על פרויקט מקושר
-npm run db:rls        # בדיקות RLS אוטומטיות (SupaShield, מקומי/staging)
-npm run db:rls:audit  # סריקת RLS כללית
-npm run tools:verify  # בדיקת supabase CLI + gh
+npm run build         # Production build
+npm run seed:demo     # Demo users in Supabase
+npm run seed:e2e      # Fixed E2E fixtures (after seed:demo)
+npm run db:advisors   # Local Supabase advisors (after supabase start)
+npm run db:advisors:security  # Advisors — security only
+npm run db:advisors:remote    # Advisors on the linked project
+npm run db:rls        # Automated RLS tests (SupaShield, local/staging)
+npm run db:rls:audit  # Full RLS scan
+npm run tools:verify  # Check supabase CLI + gh
 ```
 
-לפני כל commit רצים אוטומטית `lint-staged` + `npm test` (Husky).
+Husky runs `lint-staged` + `npm test` automatically before every commit.
 
-## בדיקות E2E (Playwright)
+## E2E tests (Playwright)
 
-Playwright טוען את `.env` אוטומטית — אין צורך ב-`export` ידני.
+Playwright loads `.env` automatically — no manual `export` is required.
 
-אם `npm run dev` רץ על פורט 5173 — אין התנגשות; Playwright מרים שרת נפרד על **5174** עם `VITE_E2E_HOOKS=true`.
+If `npm run dev` is already on port 5173 there is no conflict; Playwright starts a separate server on **5174** with `VITE_E2E_HOOKS=true`.
 
-לפני הרצה מקומית עם זרימות DB (guard QR, office search, parent ticket):
+Before a local run that hits the database (guard QR, office search, parent ticket):
 
 ```bash
 npm run seed:demo
-npm run seed:e2e   # דורש SUPABASE_SERVICE_ROLE_KEY ב-.env
+npm run seed:e2e   # requires SUPABASE_SERVICE_ROLE_KEY in .env
 npm run test:e2e
 ```
 
-### פרויקטים
+### Projects
 
-| פרויקט | מכשיר | specs |
+| Project | Device | specs |
 |--------|--------|-------|
-| `desktop` | Desktop Chrome | רוב הבדיקות |
+| `desktop` | Desktop Chrome | Most tests |
 | `mobile` | iPhone 13 | `instructor-mobile.spec.js`, `instructor-attendance.spec.js` |
 
-### משתני סביבה
+### Environment variables
 
-| משתנה | שימוש |
+| Variable | Usage |
 |--------|--------|
-| `E2E_TEST_EMAIL` / `E2E_TEST_PASSWORD` | login ב-`login.spec.js` |
-| `E2E_QR_TOKEN` | סריקת שומר (ברירת מחדל מה-seed) |
-| `E2E_SEARCH_PHONE` | חיפוש משרד |
-| `E2E_LESSON_ID` | כרטיס הורה `?ticket=` |
-| `E2E_PASS_TOKEN` | כרטיס מנוי `/t/` |
-| `E2E_GROUP_SESSION_ID` | חוג קבוצתי לנוכחות מדריך (ברירת מחדל מה-seed) |
-| `VITE_E2E_HOOKS` | `true` ב-webServer של Playwright — hook לסריקת QR |
+| `E2E_TEST_EMAIL` / `E2E_TEST_PASSWORD` | Login in `login.spec.js` |
+| `E2E_QR_TOKEN` | Guard scan (default from the seed) |
+| `E2E_SEARCH_PHONE` | Office search |
+| `E2E_LESSON_ID` | Parent ticket `?ticket=` |
+| `E2E_PASS_TOKEN` | Access pass `/t/` |
+| `E2E_GROUP_SESSION_ID` | Group session for instructor attendance (default from the seed) |
+| `VITE_E2E_HOOKS` | `true` in Playwright's webServer — QR scan hook |
 
 ## GitHub Actions (CI)
 
-אחרי `git push`, בדוק ב-GitHub → **Actions** שהריצה ירוקה.
+After `git push`, confirm the run is green in GitHub → **Actions**.
 
-הגדר ב-GitHub → **Settings → Secrets and variables → Actions → New repository secret**:
+Set these in GitHub → **Settings → Secrets and variables → Actions → New repository secret**:
 
-| Secret | ערך |
+| Secret | Value |
 |--------|-----|
-| `VITE_SUPABASE_URL` | כתובת הפרויקט |
-| `VITE_SUPABASE_ANON_KEY` | מפתח anon |
-| `VITE_ADMIN_EMAIL` | אימייל המנהל |
+| `VITE_SUPABASE_URL` | Project URL |
+| `VITE_SUPABASE_ANON_KEY` | Anon key |
+| `VITE_ADMIN_EMAIL` | Admin email |
 | `E2E_TEST_EMAIL` | `demo.admin@demo.streamline` |
 | `E2E_TEST_PASSWORD` | `Demo1234!` |
-| `SUPABASE_SERVICE_ROLE_KEY` | service role — ל-seed ב-CI |
+| `SUPABASE_SERVICE_ROLE_KEY` | Service role — used to seed CI |
 | `E2E_QR_TOKEN` | `e2e00001-0000-4000-8000-000000000001` |
 | `E2E_SEARCH_PHONE` | `0501111999` |
 | `E2E_LESSON_ID` | `e2e00002-0000-4000-8000-000000000002` |
 | `E2E_PASS_TOKEN` | `e2e00003-0000-4000-8000-000000000003` |
 | `E2E_GROUP_SESSION_ID` | `e2e00005-0000-4000-8000-000000000005` |
-| `SUPABASE_ACCESS_TOKEN` | ל-workflow DB Advisors — Access Token מ-Supabase |
-| `SUPABASE_PROJECT_REF` | ref מתוך `VITE_SUPABASE_URL` (למשל `abcdefghijklmnop`) |
-| `SNYK_TOKEN` | ל-workflow Snyk — API token מ-[snyk.io](https://snyk.io) (Account Settings → General) |
+| `SUPABASE_ACCESS_TOKEN` | For the DB Advisors workflow — Supabase access token |
+| `SUPABASE_PROJECT_REF` | Ref from `VITE_SUPABASE_URL` (for example `abcdefghijklmnop`) |
+| `SNYK_TOKEN` | For the Snyk workflow — API token from [snyk.io](https://snyk.io) (Account Settings → General) |
 
-### Snyk (workflow נפרד)
+### Snyk (separate workflow)
 
-קובץ [`.github/workflows/snyk.yml`](.github/workflows/snyk.yml) רץ על PR/push ל-`main` (ובשבועיות) וסורק תלויות (`snyk test`) וקוד (`snyk code test`) עם סף חומרה `high`.
+[`.github/workflows/snyk.yml`](.github/workflows/snyk.yml) runs on PR/push to `main` (and weekly) and scans dependencies (`snyk test`) and code (`snyk code test`) with a `high` severity threshold.
 
 ```bash
 gh secret set SNYK_TOKEN --body "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 ```
 
-בלי `SNYK_TOKEN` — הסריקה מדולגת (notice, לא כשל).
+Without `SNYK_TOKEN` the scan is skipped (notice, not a failure).
 
-**Snyk Code** (סריקת קוד סטטית) כבוי כברירת מחדל. להפעלה: ב-[snyk.io](https://snyk.io) הפעל **Snyk Code** לארגון, ואז הגדר repository variable:
+**Snyk Code** (static code analysis) is off by default. To enable it: turn on **Snyk Code** for the org at [snyk.io](https://snyk.io), then set a repository variable:
 
 ```bash
 gh variable set SNYK_CODE_ENABLED --body true
 ```
 
-### DB Advisors (workflow נפרד)
+### DB Advisors (separate workflow)
 
-קובץ [`.github/workflows/db-advisors.yml`](.github/workflows/db-advisors.yml) רץ על כל PR/push ל-`main` ובודק אבטחת DB בפרויקט המקושר (`supabase db advisors --linked --type security`).
+[`.github/workflows/db-advisors.yml`](.github/workflows/db-advisors.yml) runs on every PR/push to `main` and checks database security on the linked project (`supabase db advisors --linked --type security`).
 
-בלי `SUPABASE_ACCESS_TOKEN` ו-`SUPABASE_PROJECT_REF` — ה-workflow ייכשל.
+Without `SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF` the workflow fails.
 
 ### Dependabot
 
-[`.github/dependabot.yml`](.github/dependabot.yml) פותח PRs שבועיים לעדכוני npm ו-GitHub Actions.
+[`.github/dependabot.yml`](.github/dependabot.yml) opens weekly PRs for npm and GitHub Actions updates.
 
-ב-CI רצים `seed:demo` ו-`seed:e2e` לפני `test:e2e` כש-`SUPABASE_SERVICE_ROLE_KEY` מוגדר.
+CI runs `seed:demo` and `seed:e2e` before `test:e2e` when `SUPABASE_SERVICE_ROLE_KEY` is set.
 
-בלי Supabase secrets (למשל PR של Dependabot) — lint, typecheck, unit tests, build ו-PWA smoke עדיין רצים; E2E מדולג.
+Without Supabase secrets (for example a Dependabot PR) lint, typecheck, unit tests, build, and PWA smoke still run; E2E is skipped.
 
-## Vercel (פרודקשן)
+## Vercel (production)
 
-בנוסף ל-secrets של CI, הגדר ב-Vercel → **Settings → Environment Variables**:
+In addition to the CI secrets, set these in Vercel → **Settings → Environment Variables**:
 
-| משתנה | חובה | שימוש |
+| Variable | Required | Usage |
 |--------|------|--------|
-| `VITE_SENTRY_DSN` | מומלץ | ניטור שגיאות בפרודקשן |
-| `SENTRY_AUTH_TOKEN` | אופציונלי | source maps ב-build |
-| `SENTRY_ORG` | עם token | שם הארגון ב-Sentry |
-| `SENTRY_PROJECT` | עם token | שם הפרויקט ב-Sentry |
+| `VITE_SENTRY_DSN` | Recommended | Production error monitoring |
+| `SENTRY_AUTH_TOKEN` | Optional | Source maps at build time |
+| `SENTRY_ORG` | With token | Sentry org name |
+| `SENTRY_PROJECT` | With token | Sentry project name |
 
-אחרי deploy — בדוק ב-Sentry dashboard שהשגיאות מגיעות (אפשר לזרוק שגיאה מכוונת פעם אחת).
+After deploy, confirm errors appear in the Sentry dashboard (you can throw a one-off error once).
 
-## שלב 3 — Vitest + E2E נוכחות
+## Vitest + attendance E2E
 
 ```bash
-npm test                              # ~114 בדיקות unit (waitlist + attendance)
-npm run seed:demo && npm run seed:e2e # fixtures לשיעור פרטי + חוג קבוצתי
-npm run test:e2e                      # ~17 בדיקות (כולל נוכחות מדריך במובייל)
+npm test                              # ~114 unit tests (waitlist + attendance)
+npm run seed:demo && npm run seed:e2e # fixtures for a private lesson + group session
+npm run test:e2e                      # ~17 tests (including mobile instructor attendance)
 ```
 
-רק בדיקות mobile (מדריך):
+Instructor mobile tests only:
 
 ```bash
 npx playwright test --project=mobile
