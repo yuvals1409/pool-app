@@ -1,4 +1,90 @@
-# Pool App (Stream Line)
+# Stream Line OS
+
+Production CRM/ERP for a 200+ student swimming school — designed, built, and shipped independently as a full-stack system.
+
+**[Live demo (read-only admin)](https://pool-app-sigma.vercel.app/?demo=admin)** · [Setup guide](SETUP.md)
+
+The live demo opens the Admin workspace with realistic mock data. Writes are blocked, and no real customer records are exposed.
+
+## Executive Summary
+
+Stream Line OS replaced fragmented spreadsheets, WhatsApp groups, and honor-system gate entry with an end-to-end operations platform: enrollments, billing, waitlists, QR access control, instructor payroll, season planning, and a real-time command center.
+
+It runs in production at the **Neve Oz Country Club** swimming school.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Client["Client"]
+    PWA["React 18 PWA · Vite 5"]
+    DS["Design System v2 · RTL"]
+  end
+  subgraph Backend["Supabase"]
+    PG[("PostgreSQL · 35+ tables")]
+    RLS["Row-Level Security"]
+    RPC["80+ PL/pgSQL RPCs"]
+    Cron["pg_cron jobs"]
+    Edge["Edge Functions"]
+  end
+  WA["Meta WhatsApp Cloud API"]
+  Sheets["Google Sheets API v4"]
+  Host["Vercel"]
+  CI["GitHub Actions · 4 workflows"]
+
+  PWA --> PG
+  PWA --> Edge
+  Edge --> WA
+  Edge --> Sheets
+  Cron --> RPC
+  CI --> Host
+  PWA --> Host
+```
+
+## System at a glance
+
+| Area | What shipped |
+|------|----------------|
+| Database | 35+ tables, ~13.8K-line SQL baseline, 80+ `PL/pgSQL` RPCs |
+| Access control | RBAC for 6 roles + strict Row-Level Security |
+| Users in production | 212 active students, ~250–272 active enrollments, 43 live products |
+| Quality | 110+ Vitest unit tests, Playwright E2E (desktop + iPhone 13) |
+| Security CI | SupaShield RLS matrix, Supabase advisors, Snyk SAST/SCA |
+| Delivery | GitHub Actions (4 workflows), Vercel, Sentry, PWA |
+
+## Tech stack
+
+**Frontend:** React 18, TypeScript / JSDoc (`checkJs`), Vite 5, `vite-plugin-pwa` (Workbox), Framer Motion, Recharts, custom Notion-light design system (IBM Plex Sans Hebrew + IBM Plex Mono), i18n (he / en / ru) with dynamic RTL/LTR.
+
+**Backend:** PostgreSQL on Supabase, Row-Level Security, `SECURITY DEFINER` RPCs, `pg_cron` for weekly session and access-pass generation.
+
+**Serverless:** Supabase Edge Functions (Deno / TypeScript) — Meta WhatsApp Cloud API (Graph v25.0) and a bidirectional Google Sheets sync with a Web Crypto JWT signer (`RSASSA-PKCS1-v1_5`).
+
+**Device / field:** QR generation (`qrcode` + Canvas) and live scan (`jsQR`), Web Share API, Web Audio + Vibration for gate feedback.
+
+**DevSecOps:** GitHub Actions, Vitest, Playwright, SupaShield, Snyk, Sentry, Dependabot, Husky + lint-staged.
+
+## Core capabilities
+
+- **Command Center** — occupancy, school-health score, 90-day revenue forecast, and operational alerts (for example 3 consecutive absences or unpaid active enrollments).
+- **QR access control** — entry is allowed only when `payment_status = paid` and the scan is inside the lesson time window.
+- **Lead funnel** — public assessment and summer-course landing pages, instructor results from mobile, waitlist auto-promotion, and tokenized enrollment invites.
+- **Billing & payroll** — versioned price lists, sibling discounts, and instructor pay by product type and substitute overrides.
+- **Season rollover** — clone next-season products, collect placement intents, and carry enrollments forward without losing history.
+- **Passwordless family surfaces** — parent ticket, child PIN portal (`/k/:token`), and digital health declarations.
+
+## Security & quality
+
+The interesting part for reviewers is not only the product — it is the production discipline around it:
+
+1. **Automated database security tests** — SupaShield runs a deny/allow matrix against a real Supabase container in CI on every schema change.
+2. **Least-privilege RLS** — instructors and guards cannot read `families` or billing tables; anonymous family flows go through nonce sessions and an audit log.
+3. **Idempotent Sheets sync** — phone/name normalization, `content_hash` per row, and protection against overwriting CRM-side manual edits.
+4. **Platform-aware UX** — instructors get a one-handed mobile attendance flow; office/admin get a dense desktop CRM.
+
+---
+
+# Pool App (Stream Line) — developer notes
 
 מדריך התקנה מלא: [`SETUP.md`](SETUP.md)
 

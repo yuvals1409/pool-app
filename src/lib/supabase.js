@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY, isSupabaseConfigured } from "./config.js";
+import { isDemoAdminMode, createDemoSupabaseClient } from "./demoShowcase.js";
 
 const authOptions = {
   persistSession: true,
@@ -9,9 +10,11 @@ const authOptions = {
   storageKey: "pool-app-auth",
 };
 
-export const supabase = isSupabaseConfigured()
-  ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: authOptions })
-  : null;
+export const supabase = isDemoAdminMode()
+  ? createDemoSupabaseClient()
+  : isSupabaseConfigured()
+    ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: authOptions })
+    : null;
 
 function fmt(d) {
   return d.toISOString().slice(0, 10);

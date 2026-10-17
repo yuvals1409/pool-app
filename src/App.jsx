@@ -64,6 +64,7 @@ import { parseChildPortalToken, redeemLessonQr } from "./lib/childPortal.js";
 import { markLessonScanAttendance } from "./lib/attendance.js";
 import { getOAuthRedirectUrl } from "./lib/authRedirect.js";
 import { DEMO_USERS, DEMO_PASSWORD } from "./lib/demoUsers.js";
+import { isDemoAdminMode } from "./lib/demoShowcase.js";
 import { useIsDesktop } from "./lib/useBreakpoint.js";
 import {
   getVisibleTabs,
@@ -1511,8 +1512,9 @@ export default function App() {
   const { t, dir, roleLabel } = useLang();
   const [session,  setSession]  = useState(undefined); // undefined = loading
   const [profile,  setProfile]  = useState(null);
-  const [tab,      setTab]      = useState("instructor");
-  const [adminSection, setAdminSection] = useState("customers");
+  const demoAdmin = isDemoAdminMode();
+  const [tab,      setTab]      = useState(demoAdmin ? "admin" : "instructor");
+  const [adminSection, setAdminSection] = useState(demoAdmin ? "dashboard" : "customers");
   const [personalSection, setPersonalSection] = useState("schedule");
   const [tabDirection, setTabDirection] = useState(0);
   const [attendanceFocus, setAttendanceFocus] = useState(null);
@@ -1880,6 +1882,25 @@ export default function App() {
 
   return (
     <>
+      {demoAdmin && (
+        <div
+          role="status"
+          style={{
+            position: "sticky",
+            top: 0,
+            zIndex: 80,
+            background: "var(--warn-bg)",
+            color: "var(--ink)",
+            borderBottom: "1px solid var(--warn-border)",
+            textAlign: "center",
+            fontSize: 12,
+            fontWeight: 500,
+            padding: "7px 12px",
+          }}
+        >
+          Read-only demo · מצב צפייה בלבד — נתונים מדומים, ללא גישה למערכת החיה
+        </div>
+      )}
       <div className={`app${isDesktop ? " app--desktop" : ""}`} dir={dir}>
         {isDesktop ? (
           <AppWorkspaceShell

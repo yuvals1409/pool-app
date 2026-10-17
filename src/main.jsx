@@ -13,6 +13,7 @@ import ErrorBoundary from './components/ErrorBoundary.jsx'
 import BootError from './components/BootError.jsx'
 import OfflineBanner from './components/OfflineBanner.jsx'
 import { isSupabaseConfigured } from './lib/config.js'
+import { isDemoAdminMode } from './lib/demoShowcase.js'
 import { initSentry } from './lib/sentry.js'
 import { registerSW } from 'virtual:pwa-register'
 
@@ -21,7 +22,7 @@ registerSW({ immediate: true })
 
 const root = ReactDOM.createRoot(document.getElementById('root'))
 
-if (!isSupabaseConfigured()) {
+if (!isSupabaseConfigured() && !isDemoAdminMode()) {
   root.render(
     <BootError
       title="חסרה הגדרת Supabase"
